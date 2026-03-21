@@ -8,6 +8,7 @@ import {
     TextField,
     Grid,
 } from "@mui/material";
+import { imageUpload } from "../../utils/imageUpload";
 
 const FormDialog = ({
     open,
@@ -24,11 +25,25 @@ const FormDialog = ({
         setFormData(initialValues);
     }, [initialValues]);
 
+    const handleImageUpload = async (e) => {
+
+        try {
+            const { name } = e.target;
+            const response = await imageUpload(e);
+            setFormData((prev) => ({
+                ...prev,
+                [name]: response?.data?.secure_url || '',
+            }));
+        } catch (error) {
+            console.error("Upload failed:", error);
+        }
+    };
     const handleChange = (field, value) => {
         setFormData((prev) => ({
             ...prev,
             [field]: value,
         }));
+
     };
 
     const handleSubmit = () => {
@@ -46,17 +61,39 @@ const FormDialog = ({
 
                     {fields.map((field) => (
                         <Grid item xs={12} key={field.name}>
+                            {
+                                field.name === 'profilePic' ?
+                                    <>
+                                        <TextField
+                                            fullWidth
+                                            name={field.name}
+                                            label={field.label}
+                                            type={field.type || "file"}
+                                            // value={formData[field.name] || ""}
+                                            onChange={(e) =>
+                                                handleImageUpload(e)
+                                            }
+                                        />
+                                        {
+                                            formData?.[field.name] &&
 
-                            <TextField
-                                fullWidth
-                                label={field.label}
-                                type={field.type || "text"}
-                                value={formData[field.name] || ""}
-                                onChange={(e) =>
-                                    handleChange(field.name, e.target.value)
-                                }
-                            />
+                                            <img src={formData?.[field.name]} alt="Preview" style={{ marginTop: "10px", height: '50px', width: "50px" }} />
+                                        }
+                                    </>
+                                    :
 
+                                    <TextField
+                                        fullWidth
+                                        name={field.name}
+                                        label={field.label}
+                                        type={field.type || "text"}
+                                        value={formData[field.name] || ""}
+                                        onChange={(e) =>
+                                            handleChange(field.name, e.target.value)
+                                        }
+                                    />
+
+                            }
                         </Grid>
                     ))}
 

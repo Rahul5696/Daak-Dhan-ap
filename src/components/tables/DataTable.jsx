@@ -17,6 +17,7 @@ import {
 
 import EditIcon from "@mui/icons-material/Edit";
 import DeleteIcon from "@mui/icons-material/Delete";
+import moment from "moment";
 
 const DataTable = ({
     columns = [],
@@ -32,7 +33,7 @@ const DataTable = ({
     onRowsPerPageChange,
 }) => {
     return (
-        <Paper>
+        <>
 
             <TableContainer>
                 <Table size="small">
@@ -89,16 +90,24 @@ const DataTable = ({
                                 </TableCell>
                             </TableRow>
                         )}
-
+                        {/* <pre>{JSON.stringify({ rows, columns, isProfileUpdated: rows[0]?.['isProfileUpdated'] }, null, 2)}</pre> */}
                         {/* Rows */}
                         {!loading &&
                             rows.map((row) => (
                                 <TableRow key={row.id} hover>
 
                                     {columns.map((col) => (
-                                        <TableCell key={col.field}>
-                                            {row[col.field]}
-                                        </TableCell>
+
+                                        col.field === 'createdAt' || col.field === 'updatedAt' ?
+                                            <TableCell key={col.field}>
+                                                {moment(row[col.field]).format('DD-MM-YYYY')}
+                                            </TableCell>
+                                            :
+                                            <TableCell key={col.field}>
+                                                {col.render
+                                                    ? col.render(row)
+                                                    : row[col.field]}
+                                            </TableCell>
                                     ))}
 
                                     {/* Status */}
@@ -113,7 +122,7 @@ const DataTable = ({
                                     </TableCell>
 
                                     {/* Actions */}
-                                    <TableCell>
+                                    <TableCell align="center">
 
                                         <IconButton
                                             color="primary"
@@ -154,7 +163,7 @@ const DataTable = ({
                 }
             />
 
-        </Paper>
+        </>
     );
 };
 

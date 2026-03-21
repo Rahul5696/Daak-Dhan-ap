@@ -5,12 +5,16 @@ import AdminPageLayout from "../../components/layouts/AdminPageLayout";
 import DataTable from "../../components/tables/DataTable";
 import ConfirmDialog from "../../components/modals/ConfirmDialog";
 import FormDialog from "../../components/forms/FormDialog";
-import { API_BASE_URL, DEFAULT_PAGE, DEFAULT_LIMIT } from "../../utils/constants";
+import {
+    API_BASE_URL,
+    // DEFAULT_PAGE,
+    // DEFAULT_LIMIT,
+} from "../../utils/constants";
 
 const Customers = () => {
-
     const [search, setSearch] = useState("");
     const [loading, setLoading] = useState(false);
+    const [count, setCount] = useState(0);
 
     const [rows, setRows] = useState([]);
 
@@ -32,31 +36,41 @@ const Customers = () => {
                         width: 40,
                         height: 40,
                         borderRadius: "50%",
-                        objectFit: "cover"
+                        objectFit: "cover",
                     }}
                 />
-            )
+            ),
         },
-        { field: "name", headerName: "Name" },
-        { field: "email", headerName: "Email" },
-        { field: "phoneNumber", headerName: "Phone Number" },
+        {
+            field: "name", headerName: "Name", render: (row) =>
+                row.name ? row.name : "-",
+        },
+        {
+            field: "email", headerName: "Email", render: (row) =>
+                row.email ? row.email : "-",
+        },
+        {
+            field: "phoneNumber", headerName: "Phone Number",
+            render: (row) =>
+                row.phoneNumber ? row.phoneNumber : "-",
+        },
         {
             field: "subscriptionDays",
-            headerName: "Subscription Days"
+            headerName: "Subscription Days",
+            render: (row) =>
+                row.subscriptionDays ? row.subscriptionDays : "-",
         },
         {
             field: "isProfileUpdated",
             headerName: "Profile Updated",
-            render: (row) => row.isProfileUpdated ? "Yes" : "No"
+            render: (row) => row.isProfileUpdated ? "Yes" : "No",
         },
         {
             field: "createdAt",
             headerName: "Created",
             render: (row) =>
-                row.createdAt
-                    ? new Date(row.createdAt).toLocaleDateString()
-                    : "-"
-        }
+                row.createdAt ? new Date(row.createdAt).toLocaleDateString() : "-",
+        },
     ];
 
     /* ---------------- FORM FIELDS ---------------- */
@@ -65,43 +79,44 @@ const Customers = () => {
         {
             name: "profilePic",
             label: "Profile Picture",
-            type: "file"
+            type: "file",
         },
         {
             name: "name",
-            label: "Customer Name"
+            label: "Customer Name",
         },
         {
             name: "email",
             label: "Email",
-            type: "email"
+            type: "email",
         },
         {
             name: "phoneNumber",
-            label: "Phone Number"
-        }
+            label: "Phone Number",
+        },
     ];
 
     /* ---------------- FETCH CUSTOMERS ---------------- */
 
     const fetchCustomers = async () => {
         try {
-
             setLoading(true);
 
-            const res = await axios.get(`${API_BASE_URL}/getUsersByRole`, {
-                params: { role: "customer" }
+            const res = await axios.get(`${API_BASE_URL}/users/getUsersByRole`, {
+                params: { role: "customer", search },
             });
 
-            const formatted = res.data.map((u) => ({
+            console.log({ res });
+
+            const formatted = res.data.users.map((u) => ({
                 id: u._id,
-                ...u
+                ...u,
             }));
 
             setRows(formatted);
-
+            setCount(res.data.count);
         } catch (err) {
-            console.error(err);
+            console.log(err);
         } finally {
             setLoading(false);
         }
@@ -114,23 +129,10 @@ const Customers = () => {
     /* ---------------- SEARCH ---------------- */
 
     const handleSearch = async () => {
-
         try {
-
             setLoading(true);
 
-            const res = await axios.post("/api/users/searchUsers", {
-                search,
-                role: "customer"
-            });
-
-            const formatted = res.data.map((u) => ({
-                id: u._id,
-                ...u
-            }));
-
-            setRows(formatted);
-
+            await fetchCustomers();
         } catch (err) {
             console.error(err);
         } finally {
@@ -159,15 +161,12 @@ const Customers = () => {
     };
 
     const confirmDelete = async () => {
-
         try {
-
-            await axios.delete("/api/users/deleteUser", {
-                data: { userId: deleteRow.id }
+            await axios.delete(`${API_BASE_URL}/users/deleteUser`, {
+                data: { userId: deleteRow.id },
             });
 
             setRows((prev) => prev.filter((r) => r.id !== deleteRow.id));
-
         } catch (err) {
             console.error(err);
         }
@@ -178,37 +177,43 @@ const Customers = () => {
     /* ---------------- FORM SUBMIT ---------------- */
 
     const handleSubmit = async (data) => {
-
         try {
-
             const formData = new FormData();
 
             Object.keys(data).forEach((key) => {
                 formData.append(key, data[key]);
             });
-
+            const payload = {
+                ...data,
+                // phoneNumber : Number(data.phoneNumber)
+            }
             if (editRow) {
-
                 formData.append("userId", editRow.id);
+                payload.userId = editRow.id;
 
-                await axios.put(
-                    `${API_BASE_URL}/updateUser`,
-                    formData
-                );
+                const object = {
+                    url: `${API_BASE_URL}/users/updateUser`,
+                    data: payload,
 
+                    method: "put",
+                };
+
+                await axios(object);
             } else {
+                // formData.append("role", "customer");
+                payload.role = 'customer';
+                const object = {
+                    url: `${API_BASE_URL}/users/createUser`,
+                    data: payload,
 
-                formData.append("role", "customer");
+                    method: "post",
+                };
 
-                await axios.post(
-                    `${API_BASE_URL}/users/createUser`,
-                    formData
-                );
+                await axios(object);
             }
 
             fetchCustomers();
             setFormOpen(false);
-
         } catch (err) {
             console.error(err);
         }
@@ -223,15 +228,14 @@ const Customers = () => {
                 onSearchClick={handleSearch}
                 onAddClick={handleAdd}
             >
-
                 <DataTable
                     columns={columns}
                     rows={rows}
                     loading={loading}
                     onEdit={handleEdit}
                     onDelete={handleDelete}
+                    totalCount={count}
                 />
-
             </AdminPageLayout>
 
             {/* DELETE CONFIRMATION */}

@@ -38,7 +38,7 @@ const Login = () => {
     };
 
     return (
-        <Grid container sx={{ height: "100vh" }}>
+        <Grid container sx={{ height: "100vh", width:"100%" }}>
 
             {/* Left Branding Section */}
             <Grid
@@ -88,9 +88,10 @@ const Login = () => {
                     display: "flex",
                     alignItems: "center",
                     justifyContent: "center",
+                    width:"100%"
                 }}
             >
-                <Box sx={{ width: 350 }}>
+                <Box sx={{ width: 350, margin:"10px" }}>
                     <Typography variant="h4" fontWeight="bold" mb={1}>
                         Admin Login
                     </Typography>
