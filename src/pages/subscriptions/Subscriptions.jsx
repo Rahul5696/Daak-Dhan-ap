@@ -1,38 +1,41 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import AdminPageLayout from "../../components/layouts/AdminPageLayout";
 import DataTable from "../../components/tables/DataTable";
 import ConfirmDialog from "../../components/modals/ConfirmDialog";
 import FormDialog from "../../components/forms/FormDialog";
 
+import {
+    API_BASE_URL,
+    // DEFAULT_PAGE,
+    // DEFAULT_LIMIT,
+} from "../../utils/constants";
+import axios from "axios";
+
 const Subscriptions = () => {
 
     const [search, setSearch] = useState("");
+    const [loading, setLoading] = useState(false);
+    const [count, setCount] = useState(0);
 
-    const [rows, setRows] = useState([
-        {
-            id: 1,
-            customer: "Rahul",
-            scheme: "Monthly Saving",
-            startDate: "2025-01-01",
-            status: true
-        },
-        {
-            id: 2,
-            customer: "Amit",
-            scheme: "Yearly Deposit",
-            startDate: "2025-02-15",
-            status: false
-        },
-    ]);
+    const [rows, setRows] = useState([]);
 
     const [deleteRow, setDeleteRow] = useState(null);
     const [formOpen, setFormOpen] = useState(false);
     const [editRow, setEditRow] = useState(null);
 
     const columns = [
-        { field: "customer", headerName: "Customer" },
-        { field: "scheme", headerName: "Scheme" },
-        { field: "startDate", headerName: "Start Date" },
+        {
+            field: "customer", headerName: "Customer", render: (row) =>
+                row.customer ? row.customer : "-",
+        },
+        {
+            field: "scheme", headerName: "Scheme", render: (row) =>
+                row.scheme ? row.scheme : "-",
+        },
+        {
+            field: "startDate", headerName: "Start Date", render: (row) =>
+                row.startDate ? row.startDate : "-",
+        },
     ];
 
     const subscriptionFields = [
@@ -41,8 +44,42 @@ const Subscriptions = () => {
         { name: "startDate", label: "Start Date", type: "date" },
     ];
 
-    const handleSearch = () => {
-        console.log("Search:", search);
+    const fetchSubscriptions = async () => {
+        try {
+            setLoading(true);
+
+            const res = await axios.get(`${API_BASE_URL}/subscriptions`, {
+                params: { search }
+            });
+
+            const formatted = res.data.data.map((s) => ({
+                id: s._id,
+                ...s,
+            }));
+
+            setRows(formatted);
+            setCount(res.data.count);
+        } catch (err) {
+            console.log(err);
+        } finally {
+            setLoading(false);
+        }
+    }
+
+    useEffect(() => {
+        fetchSubscriptions();
+    }, []);
+
+    const handleSearch = async () => {
+        try {
+            setLoading(true);
+
+            await fetchSubscriptions();
+        } catch (err) {
+            console.error(err);
+        } finally {
+            setLoading(false);
+        }
     };
 
     const handleAdd = () => {
@@ -59,8 +96,17 @@ const Subscriptions = () => {
         setDeleteRow(row);
     };
 
-    const confirmDelete = () => {
-        setRows(prev => prev.filter(r => r.id !== deleteRow.id));
+    const confirmDelete = async () => {
+        try {
+            await axios.delete(`${API_BASE_URL}/subscriptions/deleteSubscription`, {
+                data: { id: deleteRow.id },
+            });
+
+            setRows((prev) => prev.filter((r) => r.id !== deleteRow.id));
+        } catch (err) {
+            console.error(err);
+        }
+
         setDeleteRow(null);
     };
 
@@ -110,8 +156,10 @@ const Subscriptions = () => {
                 <DataTable
                     columns={columns}
                     rows={rows}
+                    loading={loading}
                     onEdit={handleEdit}
                     onDelete={handleDelete}
+                    totalCount={count}
                     onToggleStatus={handleToggleStatus}
                 />
             </AdminPageLayout>
