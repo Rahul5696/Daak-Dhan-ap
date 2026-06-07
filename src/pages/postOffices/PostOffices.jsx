@@ -1,36 +1,80 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
+import axios from "axios";
 import AdminPageLayout from "../../components/layouts/AdminPageLayout";
 import DataTable from "../../components/tables/DataTable";
 import ConfirmDialog from "../../components/modals/ConfirmDialog";
 import FormDialog from "../../components/forms/FormDialog";
+import { API_BASE_URL } from "../../utils/constants";
 
 const PostOffices = () => {
-
     const [search, setSearch] = useState("");
-
-    const [rows, setRows] = useState([
-        { id: 1, name: "Bhubaneswar GPO", city: "Bhubaneswar", pincode: "751001", status: true },
-        { id: 2, name: "Cuttack Head Office", city: "Cuttack", pincode: "753001", status: false },
-    ]);
+    const [loading, setLoading] = useState(false);
+    const [count, setCount] = useState(0);
+    const [rows, setRows] = useState([]);
 
     const [deleteRow, setDeleteRow] = useState(null);
     const [formOpen, setFormOpen] = useState(false);
     const [editRow, setEditRow] = useState(null);
 
     const columns = [
-        { field: "name", headerName: "Office Name" },
-        { field: "city", headerName: "City" },
-        { field: "pincode", headerName: "Pincode" },
+        {
+            field: "postOfficeName",
+            headerName: "Office Name",
+            render: (row) => (row.postOfficeName ? row.postOfficeName : "-"),
+        },
+        {
+            field: "address",
+            headerName: "Address",
+            render: (row) => (row.address ? row.address : "-"),
+        },
+        {
+            field: "pincode",
+            headerName: "Pincode",
+            render: (row) => (row.pincode ? row.pincode : "-"),
+        },
+        {
+            field: "createdAt",
+            headerName: "Created",
+        },
     ];
 
     const postOfficeFields = [
-        { name: "name", label: "Office Name" },
-        { name: "city", label: "City" },
-        { name: "pincode", label: "Pincode" },
+        { name: "postOfficeName", label: "Office Name" },
+        { name: "address", label: "Address" },
+        { name: "pincode", label: "Pincode", type: "number" },
     ];
 
-    const handleSearch = () => {
-        console.log("Search:", search);
+    const fetchPostOffices = async () => {
+        try {
+            setLoading(true);
+            const res = await axios.get(`${API_BASE_URL}/postoffices/getPostOffices`, {
+                params: { search },
+            });
+
+            const formatted = (res.data.data || []).map((p) => ({
+                id: p._id,
+                ...p,
+                status: p.isActive, // Map database isActive to status for DataTable
+            }));
+
+            setRows(formatted);
+            setCount(res.data.count || formatted.length);
+        } catch (err) {
+            console.error(err);
+            // Handle 404/no post offices gracefully
+            setRows([]);
+            setCount(0);
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    useEffect(() => {
+        fetchPostOffices();
+    }, []);
+
+    const handleSearch = async () => {
+        await fetchPostOffices();
     };
 
     const handleAdd = () => {
@@ -47,43 +91,56 @@ const PostOffices = () => {
         setDeleteRow(row);
     };
 
-    const confirmDelete = () => {
-        setRows(prev => prev.filter(r => r.id !== deleteRow.id));
+    const confirmDelete = async () => {
+        try {
+            await axios.delete(`${API_BASE_URL}/postoffices/deletePostOffice/${deleteRow.id}`);
+            setRows((prev) => prev.filter((r) => r.id !== deleteRow.id));
+        } catch (err) {
+            console.error(err);
+        }
         setDeleteRow(null);
     };
 
-    const handleToggleStatus = (row) => {
-        setRows(prev =>
-            prev.map(item =>
-                item.id === row.id
-                    ? { ...item, status: !item.status }
-                    : item
-            )
-        );
-    };
-
-    const handleSubmit = (data) => {
-
-        if (editRow) {
-            setRows(prev =>
-                prev.map(item =>
-                    item.id === editRow.id
-                        ? { ...item, ...data }
+    const handleToggleStatus = async (row) => {
+        try {
+            const nextActiveState = !row.status;
+            await axios.put(`${API_BASE_URL}/postoffices/updatePostOffice/${row.id}`, {
+                isActive: nextActiveState,
+            });
+            // Update local state directly for responsive UI
+            setRows((prev) =>
+                prev.map((item) =>
+                    item.id === row.id
+                        ? { ...item, status: nextActiveState, isActive: nextActiveState }
                         : item
                 )
             );
-        } else {
-            setRows(prev => [
-                ...prev,
-                {
-                    id: Date.now(),
-                    ...data,
-                    status: true,
-                },
-            ]);
+        } catch (err) {
+            console.error(err);
         }
+    };
 
-        setFormOpen(false);
+    const handleSubmit = async (data) => {
+        try {
+            const payload = {
+                postOfficeName: data.postOfficeName,
+                address: data.address,
+                pincode: Number(data.pincode),
+            };
+
+            if (editRow) {
+                await axios.put(
+                    `${API_BASE_URL}/postoffices/updatePostOffice/${editRow.id}`,
+                    payload
+                );
+            } else {
+                await axios.post(`${API_BASE_URL}/postoffices/addPostOffice`, payload);
+            }
+            fetchPostOffices();
+            setFormOpen(false);
+        } catch (err) {
+            console.error(err);
+        }
     };
 
     return (
@@ -98,16 +155,18 @@ const PostOffices = () => {
                 <DataTable
                     columns={columns}
                     rows={rows}
+                    loading={loading}
                     onEdit={handleEdit}
                     onDelete={handleDelete}
                     onToggleStatus={handleToggleStatus}
+                    totalCount={count}
                 />
             </AdminPageLayout>
 
             <ConfirmDialog
                 open={Boolean(deleteRow)}
                 title="Delete Post Office"
-                message={`Are you sure you want to delete "${deleteRow?.name}"?`}
+                message={`Are you sure you want to delete "${deleteRow?.postOfficeName || ""}"?`}
                 onClose={() => setDeleteRow(null)}
                 onConfirm={confirmDelete}
                 confirmText="Delete"

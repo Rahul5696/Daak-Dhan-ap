@@ -189,7 +189,9 @@ const Customers = () => {
             }
             if (editRow) {
                 formData.append("userId", editRow.id);
+                formData.append("id", editRow.id);
                 payload.userId = editRow.id;
+                payload.id = editRow.id;
 
                 const object = {
                     url: `${API_BASE_URL}/users/updateUser`,

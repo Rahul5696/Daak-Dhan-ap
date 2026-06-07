@@ -1,5 +1,6 @@
 import React from "react";
 import { Routes, Route, Navigate } from "react-router-dom";
+import { Box, CircularProgress } from "@mui/material";
 
 import AdminLayout from "../layout/AdminLayout";
 import { useAuth } from "../hooks/useAuth";
@@ -10,11 +11,19 @@ import Customers from "../pages/customers/Customers";
 import Agents from "../pages/agents/Agents";
 import Schemes from "../pages/schemes/Schemes";
 import Subscriptions from "../pages/subscriptions/Subscriptions";
+import UserSubscriptions from "../pages/userSubscriptions/UserSubscriptions";
 import PostOffices from "../pages/postOffices/PostOffices";
+import Revenue from "../pages/revenue/Revenue";
+import Reports from "../pages/reports/Reports";
+import Settings from "../pages/settings/Settings";
 import Login from "../pages/login/Login";
 
 const ProtectedRoute = ({ children }) => {
-    const { isAuthenticated } = useAuth();
+    const { isAuthenticated, loading } = useAuth();
+
+    if (loading) {
+        return null;
+    }
 
     if (!isAuthenticated) {
         return <Navigate to="/login" replace />;
@@ -24,7 +33,15 @@ const ProtectedRoute = ({ children }) => {
 };
 
 function AppRoutes() {
-    const { isAuthenticated } = useAuth();
+    const { isAuthenticated, loading } = useAuth();
+
+    if (loading) {
+        return (
+            <Box display="flex" justifyContent="center" alignItems="center" height="100vh">
+                <CircularProgress color="error" />
+            </Box>
+        );
+    }
 
     return (
         <Routes>
@@ -85,10 +102,46 @@ function AppRoutes() {
             />
 
             <Route
+                path="/user-subscriptions"
+                element={
+                    <ProtectedRoute>
+                        <UserSubscriptions />
+                    </ProtectedRoute>
+                }
+            />
+
+            <Route
                 path="/post-offices"
                 element={
                     <ProtectedRoute>
                         <PostOffices />
+                    </ProtectedRoute>
+                }
+            />
+
+            <Route
+                path="/revenue"
+                element={
+                    <ProtectedRoute>
+                        <Revenue />
+                    </ProtectedRoute>
+                }
+            />
+
+            <Route
+                path="/reports"
+                element={
+                    <ProtectedRoute>
+                        <Reports />
+                    </ProtectedRoute>
+                }
+            />
+
+            <Route
+                path="/settings"
+                element={
+                    <ProtectedRoute>
+                        <Settings />
                     </ProtectedRoute>
                 }
             />

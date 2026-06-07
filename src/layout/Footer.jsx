@@ -5,14 +5,14 @@ export default function Footer() {
         <Box
             sx={{
                 height: 50,
-                borderTop: "1px solid #e5e7eb",
                 display: "flex",
                 alignItems: "center",
                 justifyContent: "center",
-                background: "#ffffff"
+                background: "transparent",
+                borderTop: "none"
             }}
         >
-            <Typography variant="body2" color="text.secondary">
+            <Typography variant="body2" sx={{ color: "#7B8794" }}>
                 © {new Date().getFullYear()} Admin Panel
             </Typography>
         </Box>

@@ -19,21 +19,22 @@ const AdminPageLayout = ({
     return (
         <Box>
             {/* Page Title */}
-            <Typography variant="h4" fontWeight="bold" mb={3}>
+            <Typography variant="h4" fontWeight="600" mb={3} sx={{ color: "#2E3440" }}>
                 {title}
             </Typography>
 
             {/* Search + Add Section */}
-            <Paper sx={{ p: 2, mb: 3 }}>
+            <Paper sx={{ p: 3, mb: 3 }} elevation={0}>
                 <Grid container spacing={2} alignItems="center">
 
                     {/* Search Input */}
-                    <Grid item xs={12} md={6}>
+                    <Grid item xs={12} md={6} sx={{ flexGrow: 1 }}>
                         <TextField
                             fullWidth
                             placeholder={`Search ${title}`}
                             value={searchValue}
                             onChange={onSearchChange}
+                            size="small"
                         />
                     </Grid>
 
@@ -41,34 +42,30 @@ const AdminPageLayout = ({
                     <Grid item>
                         <Button
                             variant="contained"
+                            color="primary"
                             onClick={onSearchClick}
-                            sx={{
-                                backgroundColor: "#c80018",
-                                "&:hover": { backgroundColor: "#a00014" },
-                            }}
                         >
                             Search
                         </Button>
                     </Grid>
 
                     {/* Add Button */}
-                    <Grid item>
-                        <Button
-                            variant="outlined"
-                            onClick={onAddClick}
-                            sx={{
-                                borderColor: "#c80018",
-                                color: "#c80018",
-                            }}
-                        >
-                            Add {title}
-                        </Button>
-                    </Grid>
+                    {onAddClick && (
+                        <Grid item>
+                            <Button
+                                variant="outlined"
+                                color="primary"
+                                onClick={onAddClick}
+                            >
+                                Add {title}
+                            </Button>
+                        </Grid>
+                    )}
                 </Grid>
             </Paper>
 
             {/* Table / Content Section */}
-            <Paper sx={{ p: 2 }}>
+            <Paper sx={{ p: 3 }} elevation={0}>
                 {children}
             </Paper>
         </Box>

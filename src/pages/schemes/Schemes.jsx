@@ -107,9 +107,7 @@ const Schemes = () => {
 
     const confirmDelete = async () => {
         try {
-            await axios.delete(`${API_BASE_URL}/schemes/deleteScheme`, {
-                data: { id: deleteRow.id },
-            });
+            await axios.delete(`${API_BASE_URL}/schemes/deleteScheme/${deleteRow.id}`);
 
             setRows((prev) => prev.filter((r) => r.id !== deleteRow.id));
         } catch (err) {
@@ -136,11 +134,8 @@ const Schemes = () => {
             if (editRow) {
 
                 const res = await axios.put(
-                    `${API_BASE_URL}/schemes/updateScheme`,
-                    {
-                        id: editRow.id,
-                        ...data,
-                    }
+                    `${API_BASE_URL}/schemes/updateScheme/${editRow.id}`,
+                    data
                 );
 
                 setRows((prev) =>
@@ -202,7 +197,7 @@ const Schemes = () => {
             <ConfirmDialog
                 open={Boolean(deleteRow)}
                 title="Delete Scheme"
-                message={`Are you sure you want to delete "${deleteRow?.name}"?`}
+                message={`Are you sure you want to delete "${deleteRow?.schemeName || ""}"?`}
                 onClose={() => setDeleteRow(null)}
                 onConfirm={confirmDelete}
                 confirmText="Delete"

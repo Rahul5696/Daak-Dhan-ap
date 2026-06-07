@@ -179,23 +179,22 @@ const Agents = () => {
             }
 
             if (editRow) {
-
                 formData.append("userId", editRow.id);
+                formData.append("id", editRow.id);
                 payload.userId = editRow.id;
+                payload.id = editRow.id;
                 const object = {
                     url: `${API_BASE_URL}/users/updateUser`,
                     data: payload,
-
                     method: "put",
                 };
 
                 await axios(object);
             } else {
-                payload.role = 'customer';
+                payload.role = 'agent';
                 const object = {
-                    url: `${API_BASE_URL}/users/createUser`,
+                    url: `${API_BASE_URL}/users/createAgent`,
                     data: payload,
-
                     method: "post",
                 };
                 await axios(object);

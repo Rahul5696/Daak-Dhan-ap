@@ -7,6 +7,7 @@ import {
     Button,
     TextField,
     Grid,
+    MenuItem,
 } from "@mui/material";
 import { imageUpload } from "../../utils/imageUpload";
 
@@ -80,8 +81,24 @@ const FormDialog = ({
                                             <img src={formData?.[field.name]} alt="Preview" style={{ marginTop: "10px", height: '50px', width: "50px" }} />
                                         }
                                     </>
+                                    : field.type === 'select' ?
+                                    <TextField
+                                        fullWidth
+                                        select
+                                        name={field.name}
+                                        label={field.label}
+                                        value={formData[field.name] || ""}
+                                        onChange={(e) =>
+                                            handleChange(field.name, e.target.value)
+                                        }
+                                    >
+                                        {field.options?.map((option) => (
+                                            <MenuItem key={option.value} value={option.value}>
+                                                {option.label}
+                                            </MenuItem>
+                                        ))}
+                                    </TextField>
                                     :
-
                                     <TextField
                                         fullWidth
                                         name={field.name}

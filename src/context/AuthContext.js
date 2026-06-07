@@ -5,6 +5,7 @@ export const AuthContext = createContext();
 export const AuthProvider = ({ children }) => {
     const [admin, setAdmin] = useState(null);
     const [isAuthenticated, setIsAuthenticated] = useState(false);
+    const [loading, setLoading] = useState(true);
 
     useEffect(() => {
         const storedAdmin = localStorage.getItem("admin");
@@ -13,6 +14,7 @@ export const AuthProvider = ({ children }) => {
             setAdmin(JSON.parse(storedAdmin));
             setIsAuthenticated(true);
         }
+        setLoading(false);
     }, []);
 
     const login = (adminData) => {
@@ -32,6 +34,7 @@ export const AuthProvider = ({ children }) => {
             value={{
                 admin,
                 isAuthenticated,
+                loading,
                 login,
                 logout,
             }}
